@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ホテル本社ドットコム｜3層2軸ダッシュボード</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --upper:#1a3a5c;--upper-light:#e8f0fa;--upper-accent:#2d6abf;
+  --middle:#1a4d3a;--middle-light:#e6f4ee;--middle-accent:#2a9d5c;
+  --lower:#5c3a1a;--lower-light:#faf0e8;--lower-accent:#d4813a;
+  --bg:#f4f6f9;--card:#fff;--border:#e0e4ea;
+  --text:#1c2333;--muted:#6b7280;
+  --red:#e53935;--green:#2e7d32;--amber:#f59e0b;--purple:#7c3aed;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Hiragino Sans','Yu Gothic',sans-serif;background:var(--bg);color:var(--text);font-size:13px;}
+
+/* TOP BAR */
+.topbar{background:#fff;border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:200;}
+.logo{font-weight:800;font-size:16px;color:var(--upper);}
+.logo span{color:var(--middle-accent);}
+.date-badge{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;color:var(--muted);}
+.user-avatar{width:30px;height:30px;background:var(--upper);border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+
+/* LAYER TABS */
+.layer-tabs{display:flex;padding:16px 24px 0;gap:4px;background:#fff;border-bottom:1px solid var(--border);position:sticky;top:52px;z-index:190;}
+.layer-tab{padding:10px 20px;border-radius:8px 8px 0 0;cursor:pointer;font-weight:600;font-size:13px;border:1px solid transparent;border-bottom:none;transition:all .15s;display:flex;align-items:center;gap:8px;}
+.layer-tab .lb{font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 6px;border-radius:3px;}
+.tab-upper{color:var(--upper-accent);}.tab-upper.active{background:var(--upper-light);border-color:var(--border);color:var(--upper);}
+.tab-upper .lb{background:var(--upper);color:#fff;}
+.tab-middle{color:var(--middle-accent);}.tab-middle.active{background:var(--middle-light);border-color:var(--border);color:var(--middle);}
+.tab-middle .lb{background:var(--middle);color:#fff;}
+.tab-lower{color:var(--lower-accent);}.tab-lower.active{background:var(--lower-light);border-color:var(--border);color:var(--lower);}
+.tab-lower .lb{background:var(--lower);color:#fff;}
+
+/* ── GLOBAL CONTROL BAR ── */
+.ctrl-bar{background:#fff;border-bottom:2px solid var(--border);padding:10px 24px;display:flex;align-items:center;gap:20px;position:sticky;top:104px;z-index:180;}
+.ctrl-group{display:flex;align-items:center;gap:8px;}
+.ctrl-label{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;}
+.ctrl-btns{display:flex;background:var(--bg);border:1px solid var(--border);border-radius:7px;overflow:hidden;}
+.ctrl-btn{padding:5px 12px;font-size:11px;font-weight:600;border:none;background:transparent;color:var(--muted);cursor:pointer;transition:all .12s;white-space:nowrap;}
+.ctrl-btn.active{background:#fff;color:var(--text);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1);}
+.ctrl-divider{width:1px;background:var(--border);height:28px;}
+.ctrl-context{font-size:11px;color:var(--muted);margin-left:auto;background:var(--bg);padding:4px 10px;border-radius:5px;border:1px solid var(--border);}
+
+/* LAYER PANELS */
+.layer-panel{display:none;padding:20px 24px 40px;}
+.layer-panel.active{display:block;}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;position:relative;overflow:hidden;}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;}
+.kc-upper::before{background:var(--upper-accent);}.kc-middle::before{background:var(--middle-accent);}
+.kc-lower::before{background:var(--lower-accent);}.kc-red::before{background:var(--red);}.kc-purple::before{background:var(--purple);}
+.kpi-label{font-size:11px;color:var(--muted);font-weight:500;margin-bottom:4px;}
+.kpi-val{font-size:24px;font-weight:800;color:var(--text);line-height:1;}
+.kpi-unit{font-size:12px;font-weight:500;color:var(--muted);margin-left:1px;}
+.kpi-delta{display:flex;align-items:center;gap:4px;margin-top:5px;font-size:12px;font-weight:700;}
+.d-up{color:var(--green);}.d-down{color:var(--red);}.d-warn{color:var(--amber);}
+.kpi-compare-label{font-size:10px;color:var(--muted);font-weight:400;margin-left:2px;}
+.kpi-sub{font-size:10px;color:var(--muted);margin-top:3px;}
+
+/* GRIDS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+.g21{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px;}
+
+/* ALERT PANEL */
+.alert-panel{background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:16px;overflow:hidden;}
+.ap-header{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-bottom:1px solid var(--border);}
+.ap-title{font-size:13px;font-weight:700;}
+.ap-tabs{display:flex;gap:4px;}
+.ap-tab{padding:4px 12px;font-size:11px;font-weight:600;border-radius:5px;cursor:pointer;border:1px solid var(--border);background:var(--bg);color:var(--muted);}
+.ap-tab.active{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08);}
+.ap-content{display:none;padding:13px 16px;}
+.ap-content.active{display:block;}
+.al{display:flex;flex-direction:column;gap:7px;}
+.ai{display:flex;align-items:flex-start;gap:9px;padding:9px 11px;border-radius:8px;}
+.ai-crit{background:#fef2f2;border:1px solid #fecaca;}
+.ai-warn{background:#fffbeb;border:1px solid #fde68a;}
+.ai-info{background:#eff6ff;border:1px solid #bfdbfe;}
+.ai-ok{background:#f0fdf4;border:1px solid #bbf7d0;}
+.ai-dot{width:7px;height:7px;border-radius:50%;margin-top:4px;flex-shrink:0;}
+.ai-crit .ai-dot{background:var(--red);}.ai-warn .ai-dot{background:var(--amber);}
+.ai-info .ai-dot{background:var(--upper-accent);}.ai-ok .ai-dot{background:var(--green);}
+.ai-text{font-size:12px;line-height:1.5;}.ai-text strong{font-weight:700;}
+.ai-time{font-size:10px;color:var(--muted);margin-top:1px;}
+
+/* FORECAST */
+.fc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;}
+.fc-card{padding:11px;border-radius:8px;border:1px solid var(--border);background:var(--bg);}
+.fc-label{font-size:10px;font-weight:700;color:var(--muted);margin-bottom:3px;letter-spacing:.3px;}
+.fc-val{font-size:17px;font-weight:800;color:var(--text);}
+.fc-delta{font-size:10px;margin-top:2px;}
+.fc-note{font-size:10px;color:var(--muted);margin-top:5px;line-height:1.5;}
+
+/* OUTLOOK */
+.ol-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--bg);}
+.ol-row:last-child{border-bottom:none;}
+.ol-month{font-size:11px;font-weight:700;width:40px;}
+.ol-bar-wrap{flex:1;height:7px;background:var(--bg);border-radius:3px;overflow:hidden;}
+.ol-bar{height:100%;border-radius:3px;}
+.ol-val{font-size:11px;font-weight:700;width:64px;text-align:right;}
+.ol-delta{font-size:10px;width:44px;text-align:right;}
+
+/* TABLES */
+.mt{width:100%;border-collapse:collapse;}
+.mt th{font-size:10px;font-weight:700;color:var(--muted);text-align:right;padding:4px 8px;border-bottom:1px solid var(--border);}
+.mt th:first-child{text-align:left;}
+.mt td{padding:5px 8px;font-size:12px;text-align:right;border-bottom:1px solid var(--bg);}
+.mt td:first-child{text-align:left;font-weight:600;}
+.mt tr:last-child td{border-bottom:none;}
+.vu{color:var(--green);font-weight:700;}.vd{color:var(--red);font-weight:700;}.vw{color:var(--amber);font-weight:700;}
+
+/* SPARK */
+.sr{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bg);}
+.sr:last-child{border-bottom:none;}
+.sl{font-size:12px;font-weight:600;width:120px;}
+.sv{font-size:13px;font-weight:800;width:72px;text-align:right;}
+.sd{font-size:11px;font-weight:600;width:52px;text-align:right;}
+
+/* MISC */
+.layer-desc{padding:11px 15px;border-radius:10px;margin-bottom:14px;display:flex;align-items:center;gap:11px;font-size:12px;}
+.ld-upper{background:var(--upper-light);border:1px solid #c5d9f1;}
+.ld-middle{background:var(--middle-light);border:1px solid #b7dfcc;}
+.ld-lower{background:var(--lower-light);border:1px solid #f0cfa0;}
+.pc{font-size:9px;font-weight:700;padding:2px 7px;border-radius:3px;margin-left:5px;vertical-align:middle;}
+.mvp{background:#dcfce7;color:#166534;}.ph2{background:#dbeafe;color:#1e40af;}.ph3{background:#f3e8ff;color:#6b21a8;}
+.pb-wrap{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin-top:4px;}
+.pb{height:100%;border-radius:3px;}
+.dept-btn{padding:7px 16px;border:1px solid var(--border);background:#fff;color:var(--muted);border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;}
+.dept-btn.da{border-color:var(--lower-accent);background:var(--lower-light);color:var(--lower);font-weight:700;}
+.hbadge{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-right:4px;}
+.hb-stay{background:#dbeafe;color:#1e40af;}.hb-fb{background:#fef3c7;color:#92400e;}.hb-all{background:#e0e7ff;color:#3730a3;}
+.chart-title{font-size:12px;font-weight:700;margin-bottom:11px;color:var(--text);}
+.quad-label{font-size:11px;font-weight:800;letter-spacing:.4px;margin-bottom:9px;padding:3px 8px;border-radius:4px;display:inline-block;}
+.ql-mr{color:#1a5276;background:#d6eaf8;}.ql-me{color:#6e2f0e;background:#fae5d3;}
+.ql-or{color:#145a32;background:#d5f5e3;}.ql-oe{color:#4a235a;background:#e8daef;}
+.ql-sr{color:#065f46;background:#d1fae5;}.ql-se{color:#7c2d12;background:#ffedd5;}
+.ql-kr{color:#1e3a5f;background:#dbeafe;}.ql-ke{color:#4c1d95;background:#ede9fe;}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">ホテル本社<span>.com</span></div>
+  <div style="display:flex;align-items:center;gap:14px;">
+    <div class="date-badge">📅 2026年6月17日（水）8:02 自動更新済</div>
+    <div class="user-avatar">GM</div>
+  </div>
+</div>
+
+<!-- LAYER TABS -->
+<div class="layer-tabs">
+  <div class="layer-tab tab-upper active" onclick="switchLayer('upper')"><span class="lb">UPPER</span>経営層ダッシュボード</div>
+  <div class="layer-tab tab-middle" onclick="switchLayer('middle')"><span class="lb">MIDDLE</span>GM・管理層ダッシュボード</div>
+  <div class="layer-tab tab-lower" onclick="switchLayer('lower')"><span class="lb">LOWER</span>現場部門ダッシュボード</div>
+</div>
+
+<!-- ── GLOBAL CONTROL BAR ── -->
+<div class="ctrl-bar">
+  <div class="ctrl-group">
+    <span class="ctrl-label">📅 期間</span>
+    <div class="ctrl-btns" id="period-btns">
+      <button class="ctrl-btn" data-period="today" onclick="setPeriod(this)">当日</button>
+      <button class="ctrl-btn" data-period="yesterday" onclick="setPeriod(this)">昨日</button>
+      <button class="ctrl-btn" data-period="week" onclick="setPeriod(this)">週次</button>
+      <button class="ctrl-btn active" data-period="month" onclick="setPeriod(this)">月次</button>
+      <button class="ctrl-btn" data-period="q3" onclick="setPeriod(this)">3ヶ月</button>
+      <button class="ctrl-btn" data-period="half" onclick="setPeriod(this)">半年</button>
+    </div>
+  </div>
+  <div class="ctrl-divider"></div>
+  <div class="ctrl-group">
+    <span class="ctrl-label">📊 比較軸</span>
+    <div class="ctrl-btns" id="compare-btns">
+      <button class="ctrl-btn active" data-compare="budget" onclick="setCompare(this)">対予算比</button>
+      <button class="ctrl-btn" data-compare="yoy" onclick="setCompare(this)">前年比</button>
+      <button class="ctrl-btn" data-compare="mom" onclick="setCompare(this)">前月比</button>
+      <button class="ctrl-btn" data-compare="wow" onclick="setCompare(this)">前週比</button>
+    </div>
+  </div>
+  <div class="ctrl-context" id="ctrl-context-label">月次 ／ 対予算比 で表示中</div>
+</div>
+
+<!-- ══════════════════════════════
+     UPPER
+     ══════════════════════════════ -->
+<div class="layer-panel active" id="panel-upper">
+  <div class="layer-desc ld-upper"><span style="font-size:19px;">👔</span><span><strong>UPPER層：経営陣・オーナー向け</strong>　PL・主要KPI（RevPAR / GOPPAR / ADR）を1枚に集約。アラートから当月・3ヶ月先見通しまでワンクリックで確認。</span></div>
+  <div class="kpi-grid">
+    <div class="kpi-card kc-upper">
+      <div class="kpi-label">RevPAR <span class="pc mvp">MVP</span></div>
+      <div class="kpi-val" data-kpi="revpar-val">¥8,420</div>
+      <div class="kpi-delta" id="delta-revpar"><span class="d-up">▲ 6.8%</span><span class="kpi-compare-label">対予算比</span></div>
+      <div class="kpi-sub" id="sub-revpar">予算 ¥7,880</div>
+    </div>
+    <div class="kpi-card kc-upper">
+      <div class="kpi-label">GOPPAR <span class="pc mvp">MVP</span></div>
+      <div class="kpi-val" data-kpi="goppar-val">¥4,190</div>
+      <div class="kpi-delta" id="delta-goppar"><span class="d-up">▲ 3.4%</span><span class="kpi-compare-label">対予算比</span></div>
+      <div class="kpi-sub" id="sub-goppar">予算 ¥4,050</div>
+    </div>
+    <div class="kpi-card kc-upper">
+      <div class="kpi-label">ADR <span class="pc mvp">MVP</span></div>
+      <div class="kpi-val" data-kpi="adr-val">¥12,800</div>
+      <div class="kpi-delta" id="delta-adr"><span class="d-up">▲ 0.9%</span><span class="kpi-compare-label">対予算比</span></div>
+      <div class="kpi-sub" id="sub-adr">予算 ¥12,685</div>
+    </div>
+    <div class="kpi-card kc-red">
+      <div class="kpi-label">⚠ GOP率</div>
+      <div class="kpi-val" data-kpi="gop-val">31.2<span class="kpi-unit">%</span></div>
+      <div class="kpi-delta" id="delta-gop"><span class="d-down">▼ 1.8pt</span><span class="kpi-compare-label">対予算比</span></div>
+      <div class="kpi-sub" id="sub-gop">予算 33.0%　閾値超過中</div>
+    </div>
+  </div>
+
+  <!-- ALERT PANEL UPPER -->
+  <div class="alert-panel">
+    <div class="ap-header">
+      <div class="ap-title">🔔 アラート・見通し <span style="font-size:10px;font-weight:400;color:var(--muted)">3件</span></div>
+      <div class="ap-tabs">
+        <div class="ap-tab active" onclick="switchAP(this,'up-t')">今日</div>
+        <div class="ap-tab" onclick="switchAP(this,'up-m')">当月見通し</div>
+        <div class="ap-tab" onclick="switchAP(this,'up-3')">3ヶ月先</div>
+      </div>
+    </div>
+    <div class="ap-content active" id="up-t"><div class="al">
+      <div class="ai ai-crit"><div class="ai-dot"></div><div><div class="ai-text"><strong>GOP率 31.2%：閾値（33%）下回り中</strong><br>人件費超過（+¥0.9M）が主因。料飲シフト見直し要。</div><div class="ai-time">今日 06:01 自動検知</div></div></div>
+      <div class="ai ai-warn"><div class="ai-dot"></div><div><div class="ai-text"><strong>6月末RevPAR 予算未達リスク</strong><br>残13日の予約ペースが前週比 -8%で推移中。</div><div class="ai-time">今日 06:01</div></div></div>
+      <div class="ai ai-info"><div class="ai-dot"></div><div><div class="ai-text"><strong>5月月次PL 生成完了 —— PDF出力可</strong></div><div class="ai-time">昨日 23:47</div></div></div>
+    </div></div>
+    <div class="ap-content" id="up-m">
+      <div class="fc-grid">
+        <div class="fc-card"><div class="fc-label">RevPAR 着地</div><div class="fc-val">¥8,150</div><div class="fc-delta vd">予算比 ▼¥270（-3.2%）</div><div class="fc-note">週末需要次第で挽回可能域。</div></div>
+        <div class="fc-card"><div class="fc-label">GOPPAR 着地</div><div class="fc-val">¥4,010</div><div class="fc-delta vd">予算比 ▼¥180（-4.3%）</div><div class="fc-note">人件費超過が継続すると予算困難。</div></div>
+        <div class="fc-card"><div class="fc-label">GOP率 着地</div><div class="fc-val">31.8%</div><div class="fc-delta vd">予算比 ▼1.2pt</div><div class="fc-note">料飲売上回復と人件費適正化が鍵。</div></div>
+      </div>
+      <div class="al">
+        <div class="ai ai-ok"><div class="ai-dot"></div><div><div class="ai-text"><strong>宿泊売上：予算比 +6.5%　ADR・直販比率好調</strong></div></div></div>
+        <div class="ai ai-warn"><div class="ai-dot"></div><div><div class="ai-text"><strong>料飲売上：予算比 -6%　夕食稼働率低下中</strong></div></div></div>
+      </div>
+    </div>
+    <div class="ap-content" id="up-3">
+      <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:9px;">RevPAR 3ヶ月先見通し（対予算）</div>
+      <div class="ol-row"><div class="ol-month">7月</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:2px;">¥9,200 予測 ｜ 予算 ¥8,800</div><div class="ol-bar-wrap"><div class="ol-bar" style="width:80%;background:var(--upper-accent)"></div></div></div><div class="ol-val vu">¥9,200</div><div class="ol-delta vu">+4.5%</div></div>
+      <div class="ol-row"><div class="ol-month">8月</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:2px;">¥10,400 予測 ｜ 予算 ¥10,200</div><div class="ol-bar-wrap"><div class="ol-bar" style="width:92%;background:var(--upper-accent)"></div></div></div><div class="ol-val vu">¥10,400</div><div class="ol-delta vu">+2.0%</div></div>
+      <div class="ol-row"><div class="ol-month">9月</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:2px;">¥7,600 予測 ｜ 予算 ¥8,000</div><div class="ol-bar-wrap"><div class="ol-bar" style="width:58%;background:var(--amber)"></div></div></div><div class="ol-val vd">¥7,600</div><div class="ol-delta vd">-5.0%</div></div>
+      <div class="al" style="margin-top:11px;">
+        <div class="ai ai-warn"><div class="ai-dot"></div><div><div class="ai-text"><strong>9月：RevPAR 予算未達リスク（-5%）</strong><br>連休谷間の需要が低い。早期OTA露出増・法人施策を推奨。</div></div></div>
+        <div class="ai ai-ok"><div class="ai-dot"></div><div><div class="ai-text"><strong>7〜8月：夏需要で収益挽回見込み。Q3着地 +1.2% 見通し。</strong></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card"><div class="chart-title">月次 PL サマリー（売上 vs 人件費 vs GOP）<span class="pc mvp">MVP</span></div><div style="position:relative;height:200px"><canvas id="chartPL"></canvas></div></div>
+    <div class="card"><div class="chart-title">KPI月次推移（RevPAR / ADR / OCC）<span class="pc mvp">MVP</span></div><div style="position:relative;height:200px"><canvas id="chartKPI"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-bottom:16px;">
+    <div class="chart-title">予算実績対比（6月累計）<span class="pc mvp">MVP</span></div>
+    <table class="mt"><thead><tr><th>科目</th><th>予算</th><th>実績</th><th>差異</th><th>達成率</th></tr></thead>
+    <tbody>
+      <tr><td>総売上</td><td>¥38.2M</td><td>¥39.8M</td><td class="vu">+¥1.6M</td><td class="vu">104.2%</td></tr>
+      <tr><td>宿泊売上</td><td>¥24.5M</td><td>¥26.1M</td><td class="vu">+¥1.6M</td><td class="vu">106.5%</td></tr>
+      <tr><td>料飲売上</td><td>¥8.4M</td><td>¥7.9M</td><td class="vd">▲¥0.5M</td><td class="vd">94.0%</td></tr>
+      <tr><td>人件費合計</td><td>¥11.2M</td><td>¥12.1M</td><td class="vd">+¥0.9M</td><td class="vd">108.0%</td></tr>
+      <tr><td>GOP</td><td>¥12.6M</td><td>¥12.4M</td><td class="vd">▲¥0.2M</td><td class="vd">98.4%</td></tr>
+    </tbody></table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     MIDDLE
+     ══════════════════════════════ -->
+<div class="layer-panel" id="panel-middle">
+  <div class="layer-desc ld-middle"><span style="font-size:19px;">📊</span><span><strong>MIDDLE層：GM・管理層向け</strong>　経営⇔現場の橋渡し。部門別損益・人件費全体管理・予算実績・着地予測を横断管理。</span></div>
+  <div class="kpi-grid">
+    <div class="kpi-card kc-middle">
+      <div class="kpi-label">稼働率 OCC <span class="pc mvp">MVP</span></div>
+      <div class="kpi-val" data-kpi="occ-val">65.8<span class="kpi-unit">%</span></div>
+      <div class="kpi-delta" id="delta-occ"><span class="d-down">▼ 3.2pt</span><span class="kpi-compare-label">対予算比</span></div>
+      <div class="kpi-sub" id="sub-occ">予算 69.0%</div>
+      <div class="pb-wrap"><div class="pb" style="width:65.8%;background:var(--middle-accent)"></div></div>
+    </div>
+    <div class="kpi-card kc-red">
+      <div class="kpi-label">⚠ FL比率（全体）<span class="pc mvp">MVP</span></div>
+      <div class="kpi-val" data-kpi="fl-val">58.3<span class="kpi-unit">%</span></div>
+      <div class="kpi-delta" id="delta-fl"><span class="d-down">▲ 3.3pt</span><span class="kpi-compare-label">対予算比</span></div>
+      <div class="kpi-sub" id="sub-fl">目標 55.0%　超過中</div>
+    </div>
+    <div class="kpi-card kc-middle">
+      <div class="kpi-label">月末着地 RevPAR</div>
+      <div class="kpi-val">¥8,150</div>
+      <div class="kpi-delta"><span class="d-down">▼ ¥270</span><span class="kpi-compare-label">予算比</span></div>
+      <div class="kpi-sub">予約ペース回復で挽回可能域</div>
+    </div>
+    <div class="kpi-card kc-middle">
+      <div class="kpi-label">直販比率</div>
+      <div class="kpi-val" data-kpi="direct-val">38.2<span class="kpi-unit">%</span></div>
+      <div class="kpi-delta" id="delta-direct"><span class="d-up">▲ 1.8pt</span><span class="kpi-compare-label">対予算比</span></div>
+      <div class="kpi-sub" id="sub-direct">目標 36.4%　超過（好調）</div>
+    </div>
+  </div>
+
+  <!-- ALERT MIDDLE -->
+  <div class="alert-panel">
+    <div class="ap-header">
+      <div class="ap-title">🔔 アラート・見通し <span style="font-size:10px;font-weight:400;color:var(--muted)">4件</span></div>
+      <div class="ap-tabs">
+        <div class="ap-tab active" onclick="switchAP(this,'mid-t')">今日</div>
+        <div class="ap-tab" onclick="switchAP(this,'mid-m')">当月見通し</div>
+        <div class="ap-tab" onclick="switchAP(this,'mid-3')">3ヶ月先</div>
+      </div>
+    </div>
+    <div class="ap-content active" id="mid-t"><div class="al">
+      <div class="ai ai-crit"><div class="ai-dot"></div><div><div class="ai-text"><strong>人件費超過：全体 予算+¥0.9M（+8%）</strong><br>料飲部門（+¥0.6M）・フロント（+¥0.3M）が主因。</div><div class="ai-time">今日 06:01</div></div></div>
+      <div class="ai ai-crit"><div class="ai-dot"></div><div><div class="ai-text"><strong>36協定接近：3名が上限45hまで3〜7h</strong><br>田中（フロント）42h・山田（料飲）40h・鈴木（ハウス）38h</div><div class="ai-time">今日 06:01</div></div></div>
+      <div class="ai ai-warn"><div class="ai-dot"></div><div><div class="ai-text"><strong>料飲売上：週次ペース 予算比 -12%</strong><br>夕食稼働率 52%→44%。メニュー施策要検討。</div></div></div>
+      <div class="ai ai-warn"><div class="ai-dot"></div><div><div class="ai-text"><strong>食材原価率 31.4%：閾値（30%）超過中</strong></div></div></div>
+    </div></div>
+    <div class="ap-content" id="mid-m">
+      <div class="fc-grid">
+        <div class="fc-card"><div class="fc-label">人件費 着地</div><div class="fc-val">¥12.6M</div><div class="fc-delta vd">予算比 +¥1.4M（+12.5%）</div><div class="fc-note">今週のシフト削減が必須。</div></div>
+        <div class="fc-card"><div class="fc-label">FL比率 着地</div><div class="fc-val">59.1%</div><div class="fc-delta vd">目標比 +4.1pt</div><div class="fc-note">売上↑or人件費圧縮の両輪対応が必要。</div></div>
+        <div class="fc-card"><div class="fc-label">直販比率 着地</div><div class="fc-val">39.1%</div><div class="fc-delta vu">目標 -0.9pt（達成ライン圏内）</div><div class="fc-note">公式サイト露出強化で達成可能。</div></div>
+      </div>
+    </div>
+    <div class="ap-content" id="mid-3">
+      <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:9px;">FL比率 3ヶ月先見通し（目標55%対比）</div>
+      <div class="ol-row"><div class="ol-month">7月</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:2px;">56.8% 予測 ｜ 目標 55%</div><div class="ol-bar-wrap"><div class="ol-bar" style="width:70%;background:var(--amber)"></div></div></div><div class="ol-val vw">56.8%</div><div class="ol-delta vw">+1.8pt</div></div>
+      <div class="ol-row"><div class="ol-month">8月</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:2px;">54.2% 予測 ｜ 目標 55%</div><div class="ol-bar-wrap"><div class="ol-bar" style="width:88%;background:var(--middle-accent)"></div></div></div><div class="ol-val vu">54.2%</div><div class="ol-delta vu">-0.8pt</div></div>
+      <div class="ol-row"><div class="ol-month">9月</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:2px;">55.6% 予測 ｜ 目標 55%</div><div class="ol-bar-wrap"><div class="ol-bar" style="width:75%;background:var(--amber)"></div></div></div><div class="ol-val vw">55.6%</div><div class="ol-delta vw">+0.6pt</div></div>
+    </div>
+  </div>
+
+  <!-- 全体人件費 -->
+  <div class="card" style="margin-bottom:16px;border-left:4px solid var(--purple);">
+    <div class="chart-title"><span class="hbadge hb-all">全体</span>人件費サマリー（GM管理）<span class="pc mvp">MVP</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div><div style="position:relative;height:180px"><canvas id="chartHRMid"></canvas></div></div>
+      <div>
+        <table class="mt"><thead><tr><th>部門</th><th>予算</th><th>実績</th><th>差異</th><th>FL比率</th></tr></thead>
+        <tbody>
+          <tr><td><span class="hbadge hb-stay">宿泊</span>フロント</td><td>¥3.8M</td><td>¥4.1M</td><td class="vd">+¥0.3M</td><td class="vd">62%</td></tr>
+          <tr><td><span class="hbadge hb-fb">料飲</span>サービス</td><td>¥1.5M</td><td>¥1.6M</td><td class="vd">+¥0.1M</td><td class="vd">64%</td></tr>
+          <tr><td><span class="hbadge hb-fb">料飲</span>キッチン</td><td>¥1.7M</td><td>¥2.2M</td><td class="vd">+¥0.5M</td><td class="vd">71%</td></tr>
+          <tr><td>ハウスキーピング</td><td>¥2.4M</td><td>¥2.4M</td><td style="color:var(--muted)">±0</td><td>54%</td></tr>
+          <tr><td>宴会・管理</td><td>¥1.8M</td><td>¥1.8M</td><td style="color:var(--muted)">±0</td><td>46%</td></tr>
+          <tr style="background:var(--bg);font-weight:800;"><td>合計</td><td>¥11.2M</td><td class="vd">¥12.1M</td><td class="vd">+¥0.9M</td><td class="vd">58.3%</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card"><div class="chart-title">部門別損益（6月累計）<span class="pc mvp">MVP</span></div><div style="position:relative;height:180px"><canvas id="chartDeptPL"></canvas></div></div>
+    <div class="card"><div class="chart-title">チャネル別売上構成<span class="pc mvp">MVP</span></div><div style="position:relative;height:180px"><canvas id="chartChannel"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-bottom:16px;"><div class="chart-title">対予算・対フォーキャスト比較（月次推移）<span class="pc mvp">MVP</span></div><div style="position:relative;height:180px"><canvas id="chartForecast"></canvas></div></div>
+
+  <!-- KPI フェーズ -->
+  <div class="card" style="background:var(--middle-light);border-color:#b7dfcc;">
+    <div style="font-size:12px;font-weight:700;color:var(--middle);margin-bottom:8px;">📌 KPI設定（経営フェーズ連動）<span class="pc mvp">MVP</span></div>
+    <div style="display:flex;gap:12px;">
+      <div style="flex:1;padding:10px;background:#fff;border-radius:8px;border:1px solid var(--border);"><div style="font-size:10px;color:var(--muted);font-weight:700;">開業期</div><div style="font-size:13px;font-weight:800;color:var(--middle-accent);margin:3px 0;">OCC 最大化</div><div style="font-size:10px;color:var(--muted);">稼働率を最優先に</div></div>
+      <div style="font-size:18px;color:var(--muted);align-self:center;">→</div>
+      <div style="flex:1;padding:10px;background:#fff;border-radius:8px;border:2px solid var(--middle-accent);"><div style="font-size:10px;color:var(--middle-accent);font-weight:700;">▶ 安定期（現在）</div><div style="font-size:13px;font-weight:800;color:var(--middle);margin:3px 0;">ADR / RevPAR</div><div style="font-size:10px;color:var(--muted);">単価最大化フェーズ</div></div>
+      <div style="font-size:18px;color:var(--muted);align-self:center;">→</div>
+      <div style="flex:1;padding:10px;background:#fff;border-radius:8px;border:1px solid var(--border);"><div style="font-size:10px;color:var(--muted);font-weight:700;">回収期</div><div style="font-size:13px;font-weight:800;color:var(--muted);margin:3px 0;">GOPPAR</div><div style="font-size:10px;color:var(--muted);">利益率・投資回収へ</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     LOWER
+     ══════════════════════════════ -->
+<div class="layer-panel" id="panel-lower">
+  <div class="layer-desc ld-lower"><span style="font-size:19px;">🏨</span><span><strong>LOWER層：現場各部門向け</strong>　4象限（売上/経費 × 部門内分類）で日次・週次の業務数字を把握。人件費も各部門に組み込み済み。</span></div>
+  <div style="display:flex;gap:8px;margin-bottom:16px;">
+    <button onclick="switchDept(this,'d-front')" class="dept-btn da">🛎 フロント・宿泊</button>
+    <button onclick="switchDept(this,'d-fb')" class="dept-btn">🍽 料飲（サービス / キッチン）</button>
+    <button onclick="switchDept(this,'d-hr')" class="dept-btn">👥 人事（全体）</button>
+  </div>
+
+  <!-- ── FRONT ── -->
+  <div id="d-front">
+    <div class="alert-panel" style="margin-bottom:16px;">
+      <div class="ap-header"><div class="ap-title">🛎 フロント・宿泊 アラート</div>
+        <div class="ap-tabs"><div class="ap-tab active" onclick="switchAP(this,'fr-t')">今日</div><div class="ap-tab" onclick="switchAP(this,'fr-m')">当月見通し</div><div class="ap-tab" onclick="switchAP(this,'fr-3')">3ヶ月先</div></div>
+      </div>
+      <div class="ap-content active" id="fr-t"><div class="al">
+        <div class="ai ai-warn"><div class="ai-dot"></div><div><div class="ai-text"><strong>本日OCC：60% ／ 予測比 -8pt</strong><br>レイトチェックアウトアップセル推奨。</div></div></div>
+        <div class="ai ai-crit"><div class="ai-dot"></div><div><div class="ai-text"><strong>宿泊人件費：本月 予算比 +¥0.3M（+7.9%）</strong><br>田中◯◯ 残業42h。今週シフト調整必須。</div></div></div>
+      </div></div>
+      <div class="ap-content" id="fr-m"><div class="fc-grid">
+        <div class="fc-card"><div class="fc-label">月末OCC 着地</div><div class="fc-val">64.2%</div><div class="fc-delta vd">予算比 -2.8pt</div></div>
+        <div class="fc-card"><div class="fc-label">直販比率 着地</div><div class="fc-val">39.1%</div><div class="fc-delta vu">目標圏内</div></div>
+        <div class="fc-card"><div class="fc-label">宿泊人件費 着地</div><div class="fc-val">¥4.3M</div><div class="fc-delta vd">予算比 +¥0.5M（+13%）</div></div>
+      </div></div>
+      <div class="ap-content" id="fr-3">
+        <div class="ol-row"><div class="ol-month">7月</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:2px;">OCC予測 72% ｜ 予算 68%</div><div class="ol-bar-wrap"><div class="ol-bar" style="width:88%;background:var(--lower-accent)"></div></div></div><div class="ol-val vu">72%</div><div class="ol-delta vu">+4pt</div></div>
+        <div class="ol-row"><div class="ol-month">8月</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:2px;">OCC予測 84% ｜ 予算 80%</div><div class="ol-bar-wrap"><div class="ol-bar" style="width:95%;background:var(--lower-accent)"></div></div></div><div class="ol-val vu">84%</div><div class="ol-delta vu">+4pt</div></div>
+        <div class="ol-row"><div class="ol-month">9月</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:2px;">OCC予測 61% ｜ 予算 68%</div><div class="ol-bar-wrap"><div class="ol-bar" style="width:55%;background:var(--amber)"></div></div></div><div class="ol-val vd">61%</div><div class="ol-delta vd">-7pt</div></div>
+      </div>
+    </div>
+
+    <!-- KPI (FRONT) -->
+    <div class="kpi-grid">
+      <div class="kpi-card kc-lower">
+        <div class="kpi-label">OCC <span class="pc mvp">MVP</span></div>
+        <div class="kpi-val" data-kpi="f-occ-val">65.8<span class="kpi-unit">%</span></div>
+        <div class="kpi-delta" id="delta-f-occ"><span class="d-down">▼ 3.2pt</span><span class="kpi-compare-label">対予算比</span></div>
+      </div>
+      <div class="kpi-card kc-lower">
+        <div class="kpi-label">ADR <span class="pc mvp">MVP</span></div>
+        <div class="kpi-val" data-kpi="f-adr-val">¥12,800</div>
+        <div class="kpi-delta" id="delta-f-adr"><span class="d-up">▲ 0.9%</span><span class="kpi-compare-label">対予算比</span></div>
+      </div>
+      <div class="kpi-card kc-lower">
+        <div class="kpi-label">直販比率</div>
+        <div class="kpi-val" data-kpi="f-direct-val">38.2<span class="kpi-unit">%</span></div>
+        <div class="kpi-delta" id="delta-f-direct"><span class="d-up">▲ 1.8pt</span><span class="kpi-compare-label">対予算比</span></div>
+      </div>
+      <div class="kpi-card kc-red">
+        <div class="kpi-label">⚠ 宿泊人件費</div>
+        <div class="kpi-val" data-kpi="f-hr-val">¥4.1M</div>
+        <div class="kpi-delta" id="delta-f-hr"><span class="d-down">+¥0.3M</span><span class="kpi-compare-label">対予算比</span></div>
+      </div>
+    </div>
+
+    <!-- 4象限 (宿泊) -->
+    <div style="font-size:13px;font-weight:700;margin-bottom:10px;">4象限業務数字マトリクス（フロント・宿泊）<span class="pc mvp">MVP</span></div>
+    <div style="display:grid;grid-template-columns:32px 1fr 1fr;border:1.5px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:16px;">
+      <div style="background:var(--bg);border-right:1px solid var(--border);border-bottom:1px solid var(--border);"></div>
+      <div style="background:var(--bg);padding:8px;text-align:center;font-size:11px;font-weight:800;color:var(--upper-accent);border-right:1px solid var(--border);border-bottom:1px solid var(--border);">💰 売上</div>
+      <div style="background:var(--bg);padding:8px;text-align:center;font-size:11px;font-weight:800;color:var(--red);border-bottom:1px solid var(--border);">💸 経費</div>
+      <div style="background:var(--bg);writing-mode:vertical-rl;padding:12px 6px;font-size:10px;font-weight:800;color:var(--upper-accent);border-right:1px solid var(--border);">経営</div>
+      <div style="background:#fff;padding:16px;border-right:1px solid var(--border);">
+        <div class="quad-label ql-mr">経営×売上</div>
+        <div class="sr"><div class="sl">宿泊売上</div><div class="sv" data-kpi="stay-rev-val">¥26.1M</div><div class="sd" id="delta-stay-rev"><span class="vu">+6.5%</span></div></div>
+        <div class="sr"><div class="sl">RevPAR</div><div class="sv" data-kpi="stay-revpar-val">¥8,420</div><div class="sd" id="delta-stay-revpar"><span class="vu">+6.8%</span></div></div>
+        <div class="sr"><div class="sl">ADR</div><div class="sv">¥12,800</div><div class="sd"><span class="vu">+0.9%</span></div></div>
+      </div>
+      <div style="background:#fff;padding:16px;">
+        <div class="quad-label ql-me">経営×経費</div>
+        <div class="sr"><div class="sl" style="color:var(--purple);font-weight:700;">宿泊人件費</div><div class="sv">¥4.1M</div><div class="sd"><span class="vd">+7.9%</span></div></div>
+        <div class="sr"><div class="sl">OTA手数料</div><div class="sv">¥1.4M</div><div class="sd"><span class="vd">+8.3%</span></div></div>
+        <div class="sr"><div class="sl">販管費</div><div class="sv">¥1.8M</div><div class="sd"><span class="vu">-1.2%</span></div></div>
+      </div>
+      <div style="background:var(--bg);writing-mode:vertical-rl;padding:12px 6px;font-size:10px;font-weight:800;color:var(--middle-accent);border-right:1px solid var(--border);border-top:1px solid var(--border);">運営</div>
+      <div style="background:#fff;padding:16px;border-right:1px solid var(--border);border-top:1px solid var(--border);">
+        <div class="quad-label ql-or">運営×売上</div>
+        <div class="sr"><div class="sl">OCC</div><div class="sv">65.8%</div><div class="sd"><span class="vd">-3.2pt</span></div></div>
+        <div class="sr"><div class="sl">販売室数</div><div class="sv">2,038室</div><div class="sd"><span class="vu">+48室</span></div></div>
+        <div class="sr"><div class="sl">直販比率</div><div class="sv">38.2%</div><div class="sd"><span class="vu">+1.8pt</span></div></div>
+      </div>
+      <div style="background:#fff;padding:16px;border-top:1px solid var(--border);">
+        <div class="quad-label ql-oe">運営×経費</div>
+        <div class="sr"><div class="sl">アメニティ</div><div class="sv">¥0.6M</div><div class="sd"><span class="vu">-2.1%</span></div></div>
+        <div class="sr"><div class="sl">清掃コスト</div><div class="sv">¥1.2M</div><div class="sd"><span class="vu">-0.8%</span></div></div>
+        <div class="sr"><div class="sl">FL比率（宿泊）</div><div class="sv">62%</div><div class="sd"><span class="vd">+3.3pt</span></div></div>
+      </div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="chart-title">日次OCC（直近7日）<span class="pc mvp">MVP</span></div><div style="position:relative;height:160px"><canvas id="chartOCC"></canvas></div></div>
+      <div class="card"><div class="chart-title">チャネル別予約（日次）<span class="pc mvp">MVP</span></div><div style="position:relative;height:160px"><canvas id="chartCh2"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- ── F&B ── -->
+  <div id="d-fb" style="display:none;">
+    <div class="alert-panel" style="margin-bottom:16px;">
+      <div class="ap-header"><div class="ap-title">🍽 料飲 アラート</div>
+        <div class="ap-tabs"><div class="ap-tab active" onclick="switchAP(this,'fb-t')">今日</div><div class="ap-tab" onclick="switchAP(this,'fb-m')">当月見通し</div><div class="ap-tab" onclick="switchAP(this,'fb-3')">3ヶ月先</div></div>
+      </div>
+      <div class="ap-content active" id="fb-t"><div class="al">
+        <div class="ai ai-crit"><div class="ai-dot"></div><div><div class="ai-text"><strong>食材原価率 31.4%：閾値（30%）超過中</strong><br>牛肉（+4.1pt）・鮮魚（+2.3pt）仕入上昇が主因。</div></div></div>
+        <div class="ai ai-crit"><div class="ai-dot"></div><div><div class="ai-text"><strong>料飲人件費：予算比 +¥0.6M（+18.8%）</strong><br>キッチン残業が主因。夜間シフト見直し要。</div></div></div>
+      </div></div>
+      <div class="ap-content" id="fb-m"><div class="fc-grid">
+        <div class="fc-card"><div class="fc-label">料飲売上 着地</div><div class="fc-val">¥8.1M</div><div class="fc-delta vd">予算比 -3.6%</div></div>
+        <div class="fc-card"><div class="fc-label">食材原価率 着地</div><div class="fc-val">31.8%</div><div class="fc-delta vd">目標比 +1.8pt</div></div>
+        <div class="fc-card"><div class="fc-label">料飲人件費 着地</div><div class="fc-val">¥3.9M</div><div class="fc-delta vd">予算比 +¥0.7M</div></div>
+      </div></div>
+      <div class="ap-content" id="fb-3">
+        <div class="ol-row"><div class="ol-month">7月</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:2px;">料飲売上予測 ¥9.2M ｜ 予算 ¥8.8M</div><div class="ol-bar-wrap"><div class="ol-bar" style="width:82%;background:var(--middle-accent)"></div></div></div><div class="ol-val vu">¥9.2M</div><div class="ol-delta vu">+4.5%</div></div>
+        <div class="ol-row"><div class="ol-month">8月</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:2px;">料飲売上予測 ¥10.4M ｜ 予算 ¥9.6M</div><div class="ol-bar-wrap"><div class="ol-bar" style="width:92%;background:var(--middle-accent)"></div></div></div><div class="ol-val vu">¥10.4M</div><div class="ol-delta vu">+8.3%</div></div>
+        <div class="ol-row"><div class="ol-month">9月</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:2px;">料飲売上予測 ¥7.8M ｜ 予算 ¥8.2M</div><div class="ol-bar-wrap"><div class="ol-bar" style="width:60%;background:var(--amber)"></div></div></div><div class="ol-val vd">¥7.8M</div><div class="ol-delta vd">-4.9%</div></div>
+      </div>
+    </div>
+
+    <!-- KPI (FB) -->
+    <div class="kpi-grid">
+      <div class="kpi-card kc-lower">
+        <div class="kpi-label">料飲売上 <span class="pc mvp">MVP</span></div>
+        <div class="kpi-val" data-kpi="fb-rev-val">¥7.9M</div>
+        <div class="kpi-delta" id="delta-fb-rev"><span class="d-down">▼ 6.0%</span><span class="kpi-compare-label">対予算比</span></div>
+      </div>
+      <div class="kpi-card kc-red">
+        <div class="kpi-label">⚠ 食材原価率</div>
+        <div class="kpi-val" data-kpi="fb-cost-val">31.4<span class="kpi-unit">%</span></div>
+        <div class="kpi-delta" id="delta-fb-cost"><span class="d-down">▲ 1.4pt</span><span class="kpi-compare-label">対予算比</span></div>
+        <div class="kpi-sub">閾値30%超過中</div>
+      </div>
+      <div class="kpi-card kc-red">
+        <div class="kpi-label">⚠ 料飲人件費</div>
+        <div class="kpi-val" data-kpi="fb-hr-val">¥3.8M</div>
+        <div class="kpi-delta" id="delta-fb-hr"><span class="d-down">+¥0.6M</span><span class="kpi-compare-label">対予算比</span></div>
+        <div class="kpi-sub">FL比率 68%</div>
+      </div>
+      <div class="kpi-card kc-lower">
+        <div class="kpi-label">夕食稼働率</div>
+        <div class="kpi-val" data-kpi="fb-occ-val">44<span class="kpi-unit">%</span></div>
+        <div class="kpi-delta" id="delta-fb-occ"><span class="d-down">▼ 8pt</span><span class="kpi-compare-label">対予算比</span></div>
+      </div>
+    </div>
+
+    <!-- 4象限 (料飲：売上合算 / 経費別) -->
+    <div style="font-size:13px;font-weight:700;margin-bottom:10px;">4象限業務数字マトリクス（料飲：売上合算 ／ 経費はサービス・キッチン別）<span class="pc mvp">MVP</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--border);border-radius:10px 10px 0 0;overflow:hidden;border-bottom:none;">
+      <div style="background:var(--bg);padding:8px 16px;font-size:11px;font-weight:800;color:var(--upper-accent);border-right:1px solid var(--border);text-align:center;">💰 売上・収益指標（サービス＋キッチン 合算）</div>
+      <div style="background:var(--bg);padding:8px 16px;font-size:11px;font-weight:800;color:var(--red);text-align:center;">💸 原価・経費指標（部門別）</div>
+    </div>
+    <div style="display:flex;border:1.5px solid var(--border);border-radius:0 0 10px 10px;border-top:none;overflow:hidden;margin-bottom:16px;">
+      <div style="flex:1;padding:16px;border-right:1px solid var(--border);background:#fff;">
+        <div style="display:flex;gap:6px;margin-bottom:10px;"><div class="quad-label ql-sr">サービス</div><div class="quad-label ql-kr">＋ キッチン</div></div>
+        <div class="sr"><div class="sl">料飲売上合計</div><div class="sv" data-kpi="fb-rev2-val">¥7.9M</div><div class="sd" id="delta-fb-rev2"><span class="vd">-6.0%</span></div></div>
+        <div class="sr"><div class="sl">客単価（平均）</div><div class="sv">¥4,200</div><div class="sd"><span class="vu">+3.1%</span></div></div>
+        <div class="sr"><div class="sl">総食数</div><div class="sv">1,882食</div><div class="sd"><span class="vd">-9.6%</span></div></div>
+        <div class="sr"><div class="sl">席稼働率（夕食）</div><div class="sv">44%</div><div class="sd"><span class="vd">-8pt</span></div></div>
+        <div class="sr"><div class="sl">席回転率</div><div class="sv">1.8回</div><div class="sd"><span class="vd">-0.3回</span></div></div>
+        <div class="sr"><div class="sl">ランチ売上</div><div class="sv">¥2.8M</div><div class="sd"><span class="vu">+2.1%</span></div></div>
+        <div class="sr"><div class="sl">ディナー売上</div><div class="sv">¥5.1M</div><div class="sd"><span class="vd">-10.5%</span></div></div>
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;background:#fff;">
+        <div style="flex:1;padding:16px;border-bottom:1px solid var(--border);">
+          <div class="quad-label ql-se">サービス（ホール）経費</div>
+          <div class="sr"><div class="sl" style="color:var(--purple);font-weight:700;">ホール人件費</div><div class="sv">¥1.6M</div><div class="sd"><span class="vd">+9.2%</span></div></div>
+          <div class="sr"><div class="sl">FL比率（ホール）</div><div class="sv">64%</div><div class="sd"><span class="vd">+5pt</span></div></div>
+          <div class="sr"><div class="sl">消耗品費</div><div class="sv">¥0.18M</div><div class="sd"><span class="vu">-1.5%</span></div></div>
+        </div>
+        <div style="flex:1;padding:16px;">
+          <div class="quad-label ql-ke">キッチン経費</div>
+          <div class="sr"><div class="sl" style="color:var(--purple);font-weight:700;">キッチン人件費</div><div class="sv">¥2.2M</div><div class="sd"><span class="vd">+12.8%</span></div></div>
+          <div class="sr"><div class="sl">FL比率（厨房）</div><div class="sv">71%</div><div class="sd"><span class="vd">+9pt</span></div></div>
+          <div class="sr"><div class="sl">食材原価率</div><div class="sv">31.4%</div><div class="sd"><span class="vd">+2.8pt</span></div></div>
+          <div class="sr"><div class="sl">廃棄ロス率</div><div class="sv">4.2%</div><div class="sd"><span class="vd">+1.1pt</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 料飲人件費 -->
+    <div class="card" style="margin-bottom:16px;border-left:4px solid var(--purple);">
+      <div class="chart-title"><span class="hbadge hb-fb">料飲</span>人件費詳細（サービス / キッチン別）<span class="pc mvp">MVP</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div><div style="position:relative;height:150px"><canvas id="chartFBHR"></canvas></div></div>
+        <div>
+          <table class="mt"><thead><tr><th>区分</th><th>予算</th><th>実績</th><th>差異</th><th>FL比率</th></tr></thead>
+          <tbody>
+            <tr><td>サービス（ホール）</td><td>¥1.5M</td><td>¥1.6M</td><td class="vd">+¥0.1M</td><td class="vd">64%</td></tr>
+            <tr><td>キッチン</td><td>¥1.7M</td><td>¥2.2M</td><td class="vd">+¥0.5M</td><td class="vd">71%</td></tr>
+            <tr style="background:var(--bg);font-weight:800;"><td>料飲合計</td><td>¥3.2M</td><td class="vd">¥3.8M</td><td class="vd">+¥0.6M</td><td class="vd">68%</td></tr>
+          </tbody></table>
+          <div style="margin-top:9px;padding:8px;background:#fef2f2;border-radius:6px;font-size:11px;color:var(--red);">⚠ キッチン人件費突出超過（+¥0.5M）。夜間シフト削減が急務。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 原価グラフ（期間切り替え対応） -->
+    <div class="g2">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <div class="chart-title" style="margin-bottom:0;">食材原価率 推移<span class="pc mvp">MVP</span></div>
+          <div style="display:flex;background:var(--bg);border:1px solid var(--border);border-radius:6px;overflow:hidden;">
+            <button class="cpb" onclick="switchCostP(this,'weekly')" style="padding:4px 10px;font-size:11px;font-weight:700;border:none;background:var(--lower-light);color:var(--lower);cursor:pointer;">週次</button>
+            <button class="cpb" onclick="switchCostP(this,'monthly')" style="padding:4px 10px;font-size:11px;font-weight:600;border:none;background:transparent;color:var(--muted);cursor:pointer;">月次</button>
+            <button class="cpb" onclick="switchCostP(this,'quarterly')" style="padding:4px 10px;font-size:11px;font-weight:600;border:none;background:transparent;color:var(--muted);cursor:pointer;">3ヶ月</button>
+          </div>
+        </div>
+        <div style="position:relative;height:150px"><canvas id="chartFoodCost"></canvas></div>
+        <div id="cost-note" style="margin-top:5px;font-size:10px;color:var(--muted);">📅 週次表示：直近5週間の食材原価率推移</div>
+      </div>
+      <div class="card">
+        <div class="chart-title">品目別原価率（上位5）<span class="pc mvp">MVP</span></div>
+        <table class="mt"><thead><tr><th>品目</th><th>原価率</th><th>前月比</th></tr></thead>
+        <tbody>
+          <tr><td>牛肉</td><td>38.2%</td><td class="vd">+4.1pt</td></tr>
+          <tr><td>鮮魚</td><td>35.8%</td><td class="vd">+2.3pt</td></tr>
+          <tr><td>野菜類</td><td>28.4%</td><td class="vu">-1.2pt</td></tr>
+          <tr><td>飲料</td><td>22.1%</td><td style="color:var(--muted)">±0</td></tr>
+          <tr><td>デザート</td><td>24.3%</td><td class="vu">-0.8pt</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── HR ── -->
+  <div id="d-hr" style="display:none;">
+    <div class="alert-panel" style="margin-bottom:16px;">
+      <div class="ap-header"><div class="ap-title">👥 人事 アラート</div>
+        <div class="ap-tabs"><div class="ap-tab active" onclick="switchAP(this,'hr-t')">今日</div><div class="ap-tab" onclick="switchAP(this,'hr-m')">当月見通し</div><div class="ap-tab" onclick="switchAP(this,'hr-3')">3ヶ月先</div></div>
+      </div>
+      <div class="ap-content active" id="hr-t"><div class="al">
+        <div class="ai ai-crit"><div class="ai-dot"></div><div><div class="ai-text"><strong>36協定接近：3名が上限45hまで3〜7h</strong></div></div></div>
+        <div class="ai ai-crit"><div class="ai-dot"></div><div><div class="ai-text"><strong>全体人件費：予算比 +¥0.9M（+8%）</strong></div></div></div>
+      </div></div>
+      <div class="ap-content" id="hr-m"><div class="fc-grid">
+        <div class="fc-card"><div class="fc-label">人件費 着地</div><div class="fc-val">¥12.6M</div><div class="fc-delta vd">予算比 +¥1.4M</div></div>
+        <div class="fc-card"><div class="fc-label">FL比率 着地</div><div class="fc-val">59.1%</div><div class="fc-delta vd">目標比 +4.1pt</div></div>
+        <div class="fc-card"><div class="fc-label">残業時間 着地</div><div class="fc-val">310h</div><div class="fc-delta vd">前月比 +44h</div></div>
+      </div></div>
+      <div class="ap-content" id="hr-3">
+        <div class="ol-row"><div class="ol-month">7月</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:2px;">FL比率予測 56.8%｜目標55%</div><div class="ol-bar-wrap"><div class="ol-bar" style="width:70%;background:var(--amber)"></div></div></div><div class="ol-val vw">56.8%</div><div class="ol-delta vw">+1.8pt</div></div>
+        <div class="ol-row"><div class="ol-month">8月</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:2px;">FL比率予測 54.2%｜目標55%</div><div class="ol-bar-wrap"><div class="ol-bar" style="width:88%;background:var(--middle-accent)"></div></div></div><div class="ol-val vu">54.2%</div><div class="ol-delta vu">-0.8pt</div></div>
+        <div class="ol-row"><div class="ol-month">9月</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:2px;">FL比率予測 55.6%｜目標55%</div><div class="ol-bar-wrap"><div class="ol-bar" style="width:74%;background:var(--amber)"></div></div></div><div class="ol-val vw">55.6%</div><div class="ol-delta vw">+0.6pt</div></div>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card kc-red"><div class="kpi-label">⚠ 人件費合計</div><div class="kpi-val" data-kpi="hr-total-val">¥12.1M</div><div class="kpi-delta" id="delta-hr-total"><span class="d-down">+¥0.9M</span><span class="kpi-compare-label">対予算比</span></div></div>
+      <div class="kpi-card kc-red"><div class="kpi-label">⚠ FL比率</div><div class="kpi-val" data-kpi="hr-fl-val">58.3<span class="kpi-unit">%</span></div><div class="kpi-delta" id="delta-hr-fl"><span class="d-down">▲ 3.3pt</span><span class="kpi-compare-label">対予算比</span></div></div>
+      <div class="kpi-card kc-red"><div class="kpi-label">⚠ 36協定接近</div><div class="kpi-val">3<span class="kpi-unit">名</span></div><div class="kpi-delta"><span class="d-down">残業38〜42h</span><span class="kpi-compare-label">上限45h</span></div></div>
+      <div class="kpi-card kc-lower"><div class="kpi-label">残業時間合計</div><div class="kpi-val" data-kpi="hr-ot-val">284<span class="kpi-unit">h</span></div><div class="kpi-delta" id="delta-hr-ot"><span class="d-down">▲ 18h</span><span class="kpi-compare-label">対予算比</span></div></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="chart-title">部門別FL比率（月次）<span class="pc mvp">MVP</span></div><div style="position:relative;height:180px"><canvas id="chartHR"></canvas></div></div>
+      <div class="card">
+        <div class="chart-title">36協定接近スタッフ<span class="pc mvp">MVP</span></div>
+        <table class="mt"><thead><tr><th>氏名</th><th>部門</th><th>月間残業</th><th>上限まで</th></tr></thead>
+        <tbody>
+          <tr><td>田中 ◯◯</td><td>フロント</td><td class="vd">42h</td><td class="vd">3h</td></tr>
+          <tr><td>山田 △△</td><td>料飲</td><td class="vd">40h</td><td class="vd">5h</td></tr>
+          <tr><td>鈴木 □□</td><td>ハウス</td><td class="vw">38h</td><td class="vw">7h</td></tr>
+        </tbody></table>
+        <div style="margin-top:9px;padding:8px;background:#fef2f2;border-radius:6px;font-size:11px;color:var(--red);">⚠ 田中・山田は今週シフト調整を推奨。自動通知送信済み。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+//  KPI DATA TABLE  period × compare
+// ════════════════════════════════════════════
+// format: [value_string, delta_string, css_class, sub_label]
+const KD = {
+  revpar: {
+    today:     { budget:['¥8,420','▲ 6.8%','d-up','予算 ¥7,880'], yoy:['¥8,420','▲ 12.3%','d-up','前年 ¥7,498'], mom:['¥8,420','▲ 4.1%','d-up','先月 ¥8,088'], wow:['¥8,420','▼ 2.4%','d-down','前週 ¥8,628'] },
+    yesterday: { budget:['¥8,190','▲ 4.0%','d-up','予算 ¥7,880'], yoy:['¥8,190','▲ 10.1%','d-up','前年 ¥7,438'], mom:['¥8,190','▲ 1.3%','d-up','先月 ¥8,085'], wow:['¥8,190','▼ 4.1%','d-down','前週 ¥8,540'] },
+    week:      { budget:['¥8,240','▲ 4.6%','d-up','予算 ¥7,880'], yoy:['¥8,240','▲ 11.2%','d-up','前年 ¥7,410'], mom:['¥8,240','▲ 3.2%','d-up','先月 ¥7,985'], wow:['¥8,240','▲ 1.8%','d-up','前週 ¥8,095'] },
+    month:     { budget:['¥8,420','▲ 6.8%','d-up','予算 ¥7,880'], yoy:['¥8,420','▲ 12.3%','d-up','前年 ¥7,498'], mom:['¥8,420','▲ 4.1%','d-up','先月 ¥8,088'], wow:['¥8,420','▲ 3.2%','d-up','前週累計 ¥8,158'] },
+    q3:        { budget:['¥8,680','▲ 4.2%','d-up','予算 ¥8,330'], yoy:['¥8,680','▲ 9.8%','d-up','前年 ¥7,906'], mom:['¥8,680','▲ 7.1%','d-up','3ヶ月前 ¥8,105'], wow:['¥8,680','▲ 5.2%','d-up','—'] },
+    half:      { budget:['¥8,120','▲ 2.8%','d-up','予算 ¥7,900'], yoy:['¥8,120','▲ 8.4%','d-up','前年 ¥7,491'], mom:['¥8,120','▲ 5.6%','d-up','半年前 ¥7,690'], wow:['¥8,120','▲ 4.1%','d-up','—'] },
+  },
+  goppar: {
+    today:     { budget:['¥4,190','▲ 3.4%','d-up','予算 ¥4,050'], yoy:['¥4,190','▲ 8.1%','d-up','前年 ¥3,876'], mom:['¥4,190','▲ 2.8%','d-up','先月 ¥4,076'], wow:['¥4,190','▼ 1.2%','d-down','前週 ¥4,241'] },
+    yesterday: { budget:['¥4,050','±0.0%','d-up','予算 ¥4,050'], yoy:['¥4,050','▲ 4.5%','d-up','前年 ¥3,876'], mom:['¥4,050','▼ 0.6%','d-down','先月 ¥4,076'], wow:['¥4,050','▼ 4.5%','d-down','前週 ¥4,241'] },
+    week:      { budget:['¥4,120','▲ 1.7%','d-up','予算 ¥4,050'], yoy:['¥4,120','▲ 6.3%','d-up','前年 ¥3,876'], mom:['¥4,120','▲ 1.1%','d-up','先月 ¥4,076'], wow:['¥4,120','▲ 0.4%','d-up','前週 ¥4,103'] },
+    month:     { budget:['¥4,190','▲ 3.4%','d-up','予算 ¥4,050'], yoy:['¥4,190','▲ 8.1%','d-up','前年 ¥3,876'], mom:['¥4,190','▲ 2.8%','d-up','先月 ¥4,076'], wow:['¥4,190','▲ 3.2%','d-up','前週累計'] },
+    q3:        { budget:['¥4,320','▲ 3.6%','d-up','予算 ¥4,170'], yoy:['¥4,320','▲ 9.2%','d-up','前年 ¥3,957'], mom:['¥4,320','▲ 3.1%','d-up','3ヶ月前'], wow:['¥4,320','▲ 4.8%','d-up','—'] },
+    half:      { budget:['¥4,080','▲ 1.2%','d-up','予算 ¥4,031'], yoy:['¥4,080','▲ 6.8%','d-up','前年 ¥3,820'], mom:['¥4,080','▲ 4.2%','d-up','半年前'], wow:['¥4,080','▲ 2.1%','d-up','—'] },
+  },
+  adr: {
+    today:     { budget:['¥12,800','▲ 0.9%','d-up','予算 ¥12,685'], yoy:['¥12,800','▲ 5.2%','d-up','前年 ¥12,167'], mom:['¥12,800','▲ 2.1%','d-up','先月 ¥12,536'], wow:['¥12,800','▼ 0.8%','d-down','前週 ¥12,903'] },
+    yesterday: { budget:['¥12,650','▼ 0.3%','d-down','予算 ¥12,685'], yoy:['¥12,650','▲ 4.0%','d-up','前年 ¥12,163'], mom:['¥12,650','▲ 0.9%','d-up','先月 ¥12,536'], wow:['¥12,650','▼ 1.9%','d-down','前週 ¥12,896'] },
+    week:      { budget:['¥12,720','▲ 0.3%','d-up','予算 ¥12,685'], yoy:['¥12,720','▲ 4.5%','d-up','前年 ¥12,181'], mom:['¥12,720','▲ 1.5%','d-up','先月 ¥12,533'], wow:['¥12,720','▼ 0.2%','d-down','前週 ¥12,745'] },
+    month:     { budget:['¥12,800','▲ 0.9%','d-up','予算 ¥12,685'], yoy:['¥12,800','▲ 5.2%','d-up','前年 ¥12,167'], mom:['¥12,800','▲ 2.1%','d-up','先月 ¥12,536'], wow:['¥12,800','▲ 1.1%','d-up','前週累計'] },
+    q3:        { budget:['¥13,100','▲ 2.0%','d-up','予算 ¥12,843'], yoy:['¥13,100','▲ 6.4%','d-up','前年 ¥12,313'], mom:['¥13,100','▲ 4.5%','d-up','3ヶ月前'], wow:['¥13,100','▲ 3.2%','d-up','—'] },
+    half:      { budget:['¥12,600','▼ 0.7%','d-down','予算 ¥12,689'], yoy:['¥12,600','▲ 3.8%','d-up','前年 ¥12,139'], mom:['¥12,600','▲ 2.0%','d-up','半年前'], wow:['¥12,600','▲ 1.4%','d-up','—'] },
+  },
+  gop: {
+    today:     { budget:['31.2%','▼ 1.8pt','d-down','予算 33.0%　超過中'], yoy:['31.2%','▼ 2.1pt','d-down','前年 33.3%　低下中'], mom:['31.2%','▼ 1.4pt','d-down','先月 32.6%'], wow:['31.2%','▼ 0.6pt','d-down','前週 31.8%'] },
+    yesterday: { budget:['30.8%','▼ 2.2pt','d-down','予算 33.0%'], yoy:['30.8%','▼ 2.5pt','d-down','前年 33.3%'], mom:['30.8%','▼ 1.8pt','d-down','先月 32.6%'], wow:['30.8%','▼ 1.0pt','d-down','前週 31.8%'] },
+    week:      { budget:['31.5%','▼ 1.5pt','d-down','予算 33.0%'], yoy:['31.5%','▼ 1.8pt','d-down','前年 33.3%'], mom:['31.5%','▼ 1.1pt','d-down','先月 32.6%'], wow:['31.5%','▼ 0.3pt','d-down','前週 31.8%'] },
+    month:     { budget:['31.2%','▼ 1.8pt','d-down','予算 33.0%　超過中'], yoy:['31.2%','▼ 2.1pt','d-down','前年 33.3%'], mom:['31.2%','▼ 1.4pt','d-down','先月 32.6%'], wow:['31.2%','▼ 0.6pt','d-down','前週累計 31.8%'] },
+    q3:        { budget:['32.4%','▼ 0.6pt','d-down','予算 33.0%'], yoy:['32.4%','▼ 0.9pt','d-down','前年 33.3%'], mom:['32.4%','▲ 1.2pt','d-up','3ヶ月前 31.2%'], wow:['32.4%','▲ 1.2pt','d-up','—'] },
+    half:      { budget:['32.1%','▼ 0.9pt','d-down','予算 33.0%'], yoy:['32.1%','▼ 1.2pt','d-down','前年 33.3%'], mom:['32.1%','▲ 0.9pt','d-up','半年前 31.2%'], wow:['32.1%','▲ 0.3pt','d-up','—'] },
+  },
+  // MIDDLE KPIs
+  occ: {
+    today:     { budget:['60.0%','▼ 9.0pt','d-down','予算 69.0%'], yoy:['60.0%','▼ 3.0pt','d-down','前年 63.0%'], mom:['60.0%','▼ 5.8pt','d-down','先月 65.8%'], wow:['60.0%','▼ 5.8pt','d-down','前週 65.8%'] },
+    yesterday: { budget:['63.0%','▼ 6.0pt','d-down','予算 69.0%'], yoy:['63.0%','±0pt','d-up','前年 63.0%'], mom:['63.0%','▼ 2.8pt','d-down','先月 65.8%'], wow:['63.0%','▼ 2.8pt','d-down','前週 65.8%'] },
+    week:      { budget:['64.2%','▼ 4.8pt','d-down','予算 69.0%'], yoy:['64.2%','▲ 1.2pt','d-up','前年 63.0%'], mom:['64.2%','▼ 1.6pt','d-down','先月 65.8%'], wow:['64.2%','▼ 1.6pt','d-down','前週 65.8%'] },
+    month:     { budget:['65.8%','▼ 3.2pt','d-down','予算 69.0%'], yoy:['65.8%','▲ 2.8pt','d-up','前年 63.0%'], mom:['65.8%','▲ 1.4pt','d-up','先月 64.4%'], wow:['65.8%','▲ 0.6pt','d-up','前週累計 65.2%'] },
+    q3:        { budget:['71.4%','▲ 2.4pt','d-up','予算 69.0%'], yoy:['71.4%','▲ 8.4pt','d-up','前年 63.0%'], mom:['71.4%','▲ 5.6pt','d-up','3ヶ月前 65.8%'], wow:['71.4%','▲ 5.6pt','d-up','—'] },
+    half:      { budget:['67.2%','▼ 1.8pt','d-down','予算 69.0%'], yoy:['67.2%','▲ 4.2pt','d-up','前年 63.0%'], mom:['67.2%','▲ 1.4pt','d-up','半年前 65.8%'], wow:['67.2%','▲ 1.4pt','d-up','—'] },
+  },
+  fl: {
+    today:     { budget:['62.1%','▲ 7.1pt','d-down','目標 55.0%　大幅超過'], yoy:['62.1%','▲ 4.1pt','d-down','前年 58.0%'], mom:['62.1%','▲ 3.8pt','d-down','先月 58.3%'], wow:['62.1%','▲ 3.8pt','d-down','前週 58.3%'] },
+    yesterday: { budget:['60.4%','▲ 5.4pt','d-down','目標 55.0%　超過'], yoy:['60.4%','▲ 2.4pt','d-down','前年 58.0%'], mom:['60.4%','▲ 2.1pt','d-down','先月 58.3%'], wow:['60.4%','▲ 2.1pt','d-down','前週 58.3%'] },
+    week:      { budget:['59.2%','▲ 4.2pt','d-down','目標 55.0%　超過'], yoy:['59.2%','▲ 1.2pt','d-down','前年 58.0%'], mom:['59.2%','▲ 0.9pt','d-down','先月 58.3%'], wow:['59.2%','▲ 0.9pt','d-down','前週 58.3%'] },
+    month:     { budget:['58.3%','▲ 3.3pt','d-down','目標 55.0%　超過中'], yoy:['58.3%','▲ 0.3pt','d-down','前年 58.0%'], mom:['58.3%','▲ 1.2pt','d-down','先月 57.1%'], wow:['58.3%','▲ 0.8pt','d-down','前週累計 57.5%'] },
+    q3:        { budget:['56.8%','▲ 1.8pt','d-down','目標 55.0%'], yoy:['56.8%','▼ 1.2pt','d-up','前年 58.0%'], mom:['56.8%','▼ 1.5pt','d-up','3ヶ月前 58.3%'], wow:['56.8%','▼ 1.5pt','d-up','—'] },
+    half:      { budget:['57.6%','▲ 2.6pt','d-down','目標 55.0%'], yoy:['57.6%','▼ 0.4pt','d-up','前年 58.0%'], mom:['57.6%','▼ 0.7pt','d-up','半年前 58.3%'], wow:['57.6%','▼ 0.7pt','d-up','—'] },
+  },
+  direct: {
+    today:     { budget:['38.2%','▲ 1.8pt','d-up','目標 36.4%'], yoy:['38.2%','▲ 4.1pt','d-up','前年 34.1%'], mom:['38.2%','▲ 1.4pt','d-up','先月 36.8%'], wow:['38.2%','▲ 0.6pt','d-up','前週 37.6%'] },
+    yesterday: { budget:['37.8%','▲ 1.4pt','d-up','目標 36.4%'], yoy:['37.8%','▲ 3.7pt','d-up','前年 34.1%'], mom:['37.8%','▲ 1.0pt','d-up','先月 36.8%'], wow:['37.8%','▲ 0.2pt','d-up','前週 37.6%'] },
+    week:      { budget:['37.9%','▲ 1.5pt','d-up','目標 36.4%'], yoy:['37.9%','▲ 3.8pt','d-up','前年 34.1%'], mom:['37.9%','▲ 1.1pt','d-up','先月 36.8%'], wow:['37.9%','▲ 0.3pt','d-up','前週 37.6%'] },
+    month:     { budget:['38.2%','▲ 1.8pt','d-up','目標 36.4%　達成'], yoy:['38.2%','▲ 4.1pt','d-up','前年 34.1%'], mom:['38.2%','▲ 1.4pt','d-up','先月 36.8%'], wow:['38.2%','▲ 0.6pt','d-up','前週累計'] },
+    q3:        { budget:['39.4%','▲ 3.0pt','d-up','目標 36.4%'], yoy:['39.4%','▲ 5.3pt','d-up','前年 34.1%'], mom:['39.4%','▲ 1.2pt','d-up','3ヶ月前 38.2%'], wow:['39.4%','▲ 1.2pt','d-up','—'] },
+    half:      { budget:['38.8%','▲ 2.4pt','d-up','目標 36.4%'], yoy:['38.8%','▲ 4.7pt','d-up','前年 34.1%'], mom:['38.8%','▲ 0.6pt','d-up','半年前 38.2%'], wow:['38.8%','▲ 0.6pt','d-up','—'] },
+  },
+};
+
+// KPI id → data key mapping
+const KPI_MAP = {
+  'delta-revpar':  {k:'revpar',  sub:'sub-revpar'},
+  'delta-goppar':  {k:'goppar',  sub:'sub-goppar'},
+  'delta-adr':     {k:'adr',     sub:'sub-adr'},
+  'delta-gop':     {k:'gop',     sub:'sub-gop'},
+  'delta-occ':     {k:'occ',     sub:'sub-occ'},
+  'delta-fl':      {k:'fl',      sub:'sub-fl'},
+  'delta-direct':  {k:'direct',  sub:'sub-direct'},
+};
+
+let curPeriod = 'month', curCompare = 'budget';
+const PERIOD_LABELS = {today:'当日',yesterday:'昨日',week:'週次',month:'月次',q3:'3ヶ月',half:'半年'};
+const COMPARE_LABELS = {budget:'対予算比',yoy:'前年比',mom:'前月比',wow:'前週比'};
+
+function setPeriod(btn) {
+  document.querySelectorAll('#period-btns .ctrl-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  curPeriod = btn.dataset.period;
+  updateKPIs();
+}
+function setCompare(btn) {
+  document.querySelectorAll('#compare-btns .ctrl-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  curCompare = btn.dataset.compare;
+  updateKPIs();
+}
+
+function updateKPIs() {
+  document.getElementById('ctrl-context-label').textContent =
+    PERIOD_LABELS[curPeriod] + ' ／ ' + COMPARE_LABELS[curCompare] + ' で表示中';
+  for (const [deltaId, cfg] of Object.entries(KPI_MAP)) {
+    const data = KD[cfg.k]?.[curPeriod]?.[curCompare];
+    if (!data) continue;
+    const [val, delta, cls, sub] = data;
+    const deltaEl = document.getElementById(deltaId);
+    if (deltaEl) {
+      deltaEl.innerHTML = `<span class="${cls}">${delta}</span><span class="kpi-compare-label">${COMPARE_LABELS[curCompare]}</span>`;
+    }
+    const subEl = document.getElementById(cfg.sub);
+    if (subEl) subEl.textContent = sub;
+  }
+}
+
+// ── LAYER / DEPT / ALERT switching ──
+function switchLayer(l) {
+  document.querySelectorAll('.layer-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.layer-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+l).classList.add('active');
+  document.querySelector('.tab-'+l).classList.add('active');
+  if (l==='middle'&&!window._midInit){window._midInit=true;initMiddle();}
+  if (l==='lower'&&!window._lowInit){window._lowInit=true;initLower();}
+}
+function switchAP(btn, id) {
+  const p=btn.closest('.alert-panel');
+  p.querySelectorAll('.ap-tab').forEach(t=>t.classList.remove('active'));
+  p.querySelectorAll('.ap-content').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+function switchDept(btn, id) {
+  document.querySelectorAll('.dept-btn').forEach(b=>b.classList.remove('da'));
+  btn.classList.add('da');
+  ['d-front','d-fb','d-hr'].forEach(d=>document.getElementById(d).style.display=d===id?'block':'none');
+  if(id==='d-fb'&&!window._fbInit){window._fbInit=true;initFB();}
+  if(id==='d-hr'&&!window._hrInit){window._hrInit=true;initHRChart();}
+}
+
+// ── COST PERIOD TOGGLE ──
+const COST_DATA = {
+  weekly:    {labels:['W1','W2','W3','W4','W5'],data:[28.4,29.8,30.4,31.2,31.4],note:'📅 週次：直近5週間'},
+  monthly:   {labels:['1月','2月','3月','4月','5月','6月'],data:[27.2,28.1,28.8,29.4,30.2,31.4],note:'📅 月次：当年1〜6月'},
+  quarterly: {labels:["Q3'25","Q4'25","Q1'26","Q2'26(予測)"],data:[27.0,28.5,29.6,31.2],note:'📅 3ヶ月単位：直近4四半期'}
+};
+let foodChart=null;
+function switchCostP(btn,period){
+  document.querySelectorAll('.cpb').forEach(b=>{b.style.background='transparent';b.style.color='var(--muted)';b.style.fontWeight='600';});
+  btn.style.background='var(--lower-light)';btn.style.color='var(--lower)';btn.style.fontWeight='700';
+  const d=COST_DATA[period];
+  document.getElementById('cost-note').textContent=d.note;
+  if(foodChart){
+    foodChart.data.labels=d.labels;
+    foodChart.data.datasets[0].data=d.data;
+    foodChart.data.datasets[1].data=Array(d.labels.length).fill(30);
+    foodChart.update();
+  }
+}
+
+// ── CHART CONSTANTS ──
+const CU='#2d6abf',CM='#2a9d5c',CL='#d4813a',CR='#e53935',CP='#7c3aed';
+const months=['1月','2月','3月','4月','5月','6月'];
+
+// UPPER charts (init on load)
+new Chart(document.getElementById('chartPL'),{
+  type:'bar',data:{labels:months,datasets:[
+    {label:'総売上',data:[31.2,28.4,35.8,38.1,39.8,37.4],backgroundColor:CU+'99',borderRadius:4},
+    {label:'人件費',data:[10.8,9.9,11.2,11.8,12.1,11.6],backgroundColor:CR+'88',borderRadius:4},
+    {label:'GOP',data:[9.8,8.1,12.4,13.2,12.4,11.8],type:'line',borderColor:CM,backgroundColor:'transparent',tension:.4,pointRadius:4,borderWidth:2}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:10},callback:v=>'¥'+v+'M'}}}}
+});
+new Chart(document.getElementById('chartKPI'),{
+  type:'line',data:{labels:months,datasets:[
+    {label:'RevPAR(¥千)',data:[6.8,5.9,7.4,8.1,8.4,8.2],borderColor:CU,tension:.4,pointRadius:4,borderWidth:2},
+    {label:'ADR(¥千)',data:[10.8,10.2,11.8,12.4,12.8,12.6],borderColor:CM,tension:.4,pointRadius:4,borderWidth:2},
+    {label:'OCC(%)',data:[63,58,62,65,66,65],borderColor:CL,tension:.4,pointRadius:4,borderWidth:2,borderDash:[5,3]}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:10}}}}}
+});
+
+function initMiddle(){
+  new Chart(document.getElementById('chartHRMid'),{
+    type:'bar',data:{labels:['フロント','料飲S','料飲K','ハウス','宴会','管理'],datasets:[
+      {label:'予算',data:[3.8,1.5,1.7,2.4,1.2,0.6],backgroundColor:CU+'66',borderRadius:3},
+      {label:'実績',data:[4.1,1.6,2.2,2.4,1.2,0.6],backgroundColor:[CR+'99',CR+'99',CR+'cc',CM+'99',CM+'99',CM+'88'],borderRadius:3}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},scales:{x:{ticks:{font:{size:9}}},y:{ticks:{font:{size:10},callback:v=>'¥'+v+'M'}}}}
+  });
+  new Chart(document.getElementById('chartDeptPL'),{
+    type:'bar',data:{labels:['宿泊','料飲','宴会','スパ'],datasets:[
+      {label:'売上',data:[26.1,7.9,4.2,1.6],backgroundColor:CM+'99',borderRadius:4},
+      {label:'直接費',data:[8.4,6.1,2.1,0.8],backgroundColor:CR+'77',borderRadius:4},
+      {label:'部門利益',data:[17.7,1.8,2.1,0.8],backgroundColor:CU+'77',borderRadius:4}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:10},callback:v=>'¥'+v+'M'}}}}
+  });
+  new Chart(document.getElementById('chartChannel'),{
+    type:'doughnut',data:{labels:['自社直販','楽天','じゃらん','Booking','法人'],datasets:[{data:[38.2,22.4,18.1,12.8,8.5],backgroundColor:[CM,CU,CL,'#8b5cf6','#6b7280'],borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:10},boxWidth:10}}}}
+  });
+  new Chart(document.getElementById('chartForecast'),{
+    type:'line',data:{labels:months,datasets:[
+      {label:'実績',data:[31.2,28.4,35.8,38.1,39.8,null],borderColor:CU,tension:.4,pointRadius:4,borderWidth:2},
+      {label:'予算',data:[32,30,36,38,39,40],borderColor:'#9ca3af',tension:.3,pointRadius:3,borderWidth:1.5,borderDash:[6,3]},
+      {label:'フォーキャスト',data:[null,null,null,null,39.8,38.5],borderColor:CM,tension:.4,pointRadius:4,borderWidth:2,borderDash:[3,3]}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:10},callback:v=>'¥'+v+'M'}}}}
+  });
+}
+
+function initLower(){
+  new Chart(document.getElementById('chartOCC'),{
+    type:'bar',data:{labels:['6/11','6/12','6/13','6/14','6/15','6/16','6/17'],datasets:[
+      {label:'OCC',data:[71,68,64,62,60,65,66],backgroundColor:CL+'99',borderRadius:4},
+      {label:'目標70%',data:[70,70,70,70,70,70,70],type:'line',borderColor:'#9ca3af',borderDash:[4,3],pointRadius:0,borderWidth:1.5}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},scales:{x:{ticks:{font:{size:10}}},y:{min:40,max:100,ticks:{font:{size:10},callback:v=>v+'%'}}}}
+  });
+  new Chart(document.getElementById('chartCh2'),{
+    type:'bar',data:{labels:['6/11','6/12','6/13','6/14','6/15','6/16','6/17'],datasets:[
+      {label:'直販',data:[38,40,35,42,38,39,41],backgroundColor:CM+'99',borderRadius:4,stack:'a'},
+      {label:'OTA',data:[33,28,29,20,22,26,25],backgroundColor:CU+'99',borderRadius:4,stack:'a'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:10},callback:v=>v+'室'}}}}
+  });
+}
+
+function initFB(){
+  new Chart(document.getElementById('chartFBHR'),{
+    type:'bar',data:{labels:['サービス','キッチン'],datasets:[
+      {label:'予算',data:[1.5,1.7],backgroundColor:CU+'66',borderRadius:4},
+      {label:'実績',data:[1.6,2.2],backgroundColor:[CR+'88',CR+'cc'],borderRadius:4}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:10},callback:v=>'¥'+v+'M'}}}}
+  });
+  const d=COST_DATA.weekly;
+  foodChart=new Chart(document.getElementById('chartFoodCost'),{
+    type:'line',data:{labels:d.labels,datasets:[
+      {label:'食材原価率',data:d.data,borderColor:CL,tension:.4,pointRadius:5,borderWidth:2,fill:true,backgroundColor:CL+'18'},
+      {label:'目標30%',data:Array(d.labels.length).fill(30),borderColor:'#9ca3af',borderDash:[5,3],pointRadius:0,borderWidth:1.5}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},scales:{x:{ticks:{font:{size:10}}},y:{min:24,ticks:{font:{size:10},callback:v=>v+'%'}}}}
+  });
+}
+
+function initHRChart(){
+  new Chart(document.getElementById('chartHR'),{
+    type:'bar',data:{labels:['フロント','料飲S','料飲K','ハウス','宴会','管理'],datasets:[
+      {label:'FL比率(%)',data:[62,64,71,54,52,41],backgroundColor:[CR+'aa',CR+'99',CR+'cc',CM+'99',CM+'88','#9ca3af88'],borderRadius:4},
+      {label:'目標55%',data:[55,55,55,55,55,55],type:'line',borderColor:'#9ca3af',borderDash:[4,3],pointRadius:0,borderWidth:1.5}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},scales:{x:{ticks:{font:{size:9}}},y:{min:0,max:90,ticks:{font:{size:10},callback:v=>v+'%'}}}}
+  });
+}
+</script>
+</body>
+</html>
